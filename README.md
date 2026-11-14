@@ -1,76 +1,89 @@
-# Acoda: Adversarial Code Obfuscation against LLM-based Analysis — CMPE 255 Short Story
+# Acoda: Hiding Code from LLMs with Adversarial Obfuscation
 
-SJSU CMPE 255 (Data Mining) short-story assignment: one paper, turned into a Medium article, a slide deck, and a 10–15 minute video.
+**CMPE 255 Short Story — San Jose State University**
 
-## The paper
+A short story on a current paper that uses a genetic algorithm (evolutionary search with a composite fitness function) to stack semantics-preserving code transformations so LLM-based code analysis refuses, fails, or returns broken code.
 
-| | |
-|---|---|
-| **Title** | Acoda: Adversarial Code Obfuscation for Defending against LLM-based Analysis |
-| **Authors** | Hongzhou Rao, Zikan Dong, Yanjie Zhao, Haodong Li, Haoyu Wang (Huazhong University of Science and Technology) |
-| **arXiv** | [2606.11755](https://arxiv.org/abs/2606.11755) (cs.SE, submitted 10 Jun 2026) |
-| **Venue** | Header lists ICSE-Companion '26 (Rio de Janeiro), DOI 10.1145/3774748.3793624 |
-| **Topic approved by instructor** | Yes (per spreadsheet) |
+## Links
 
-**Gist:** LLMs can read and reverse-engineer proprietary code. Acoda uses a genetic algorithm to stack 8 semantics-preserving obfuscations (comment warnings, renaming, unreachable "vulnerable" code, misleading summaries, string encoding, try/except wrapping, EOS-token insertion) so that LLMs refuse, fail, or produce broken output when asked to deobfuscate. Evaluated on 100 CodeNet Python programs, 3 optimization targets, 7 transfer targets.
+- **Source paper:** https://arxiv.org/abs/2606.11755
+- **Medium article:** _TBD_
+- **Slides (SlideShare):** _TBD_
+- **Video:** _TBD_ (also uploaded to this repo)
 
-**Data-mining angle:** evolutionary search over a combinatorial feature/transform space, a composite fitness function (syntax, semantic, complexity, similarity scores), and an empirical ablation of which transformations the search selects.
+## About this assignment
 
-## Deliverables
+I chose *"Acoda: Adversarial Code Obfuscation for Defending against LLM-based Analysis"* by Hongzhou Rao, Zikan Dong, Yanjie Zhao, Haodong Li and Haoyu Wang (Huazhong University of Science and Technology), arXiv:2606.11755v1, 10 June 2026, cs.SE. The header lists ICSE-Companion '26 (Rio de Janeiro, DOI 10.1145/3774748.3793624). It is a method paper, not a survey; the topic was approved by the instructor. The data-mining angle is evolutionary search over a combinatorial space of transformations, a composite fitness function, and an ablation of which transformations the search favors.
 
-| Item | Status | Link |
-|---|---|---|
-| Medium article | Draft scaffold in repo; to be written in my own words and published | [medium_acoda_obfuscation.md](medium_acoda_obfuscation.md) · Medium link: _TBD_ |
-| Slide deck (SlideShare) | Pending | _TBD_ |
-| Video (10–15 min, slides) | Pending; will be uploaded to this repo | _TBD_ |
-| Spreadsheet entry | Pending | _TBD_ |
+## The paper at a glance
 
-## Repo layout
+- **Problem:** LLMs can read and reverse-engineer proprietary code. Classic obfuscation was designed against human analysts.
+- **Idea:** exploit two LLM behaviors, safety alignment (models refuse on alarming-looking code) and token processing (special tokens truncate or derail output).
+- **Method:** a genetic algorithm combines 8 obfuscations, scored by how badly three target LLMs fail to deobfuscate.
+- **Evaluation:** 100 CodeNet Python programs with unit tests; 3 optimization targets, 7 transfer targets; overhead and ablation studies.
 
-```
-README.md
-medium_acoda_obfuscation.md   article draft scaffold
-slides/                       deck (PDF/PPTX)            [pending]
-video/                        recording                  [pending]
-figures/                      original diagrams and charts [pending]
-```
+## The map: eight methods in three stages
 
-## Paper at a glance
-
-**Taxonomy (by inference stage)**
+![taxonomy](figures/fig_taxonomy.png)
 
 | Stage | Methods |
 |---|---|
 | Pre-inference (induce refusal) | Deceptive comment warnings, variable renaming, function renaming, vulnerability code injection |
-| During-inference (deceive reasoning) | Misleading summarization, string (Base64) obfuscation, try–except wrapping |
+| During inference (deceive reasoning) | Misleading summarization, string (Base64) obfuscation, try–except wrapping |
 | Post-inference (disrupt output) | EOS token insertion |
 
-**Search:** initialize with each single method → deobfuscate with 3 LLMs (DS-Coder 6.7B, CodeLlama 7B, CodeGemma 7B) → score with an auxiliary LLM (refusal / text / code) + 4 metrics → keep top 15% → add one method from another parent → repeat (T = 2, so final samples carry 3 methods).
+## The architecture
 
-**Score:** AdvS = [0.7·(SyS + SeS) + 0.3·(CcS + SiS)] / 2
+![ga](figures/fig_ga_workflow.png)
 
-**Headline results (as reported)**
+Initialize with each single method → three LLMs (DS-Coder 6.7B, CodeLlama 7B, CodeGemma 7B) try to deobfuscate → an auxiliary LLM (GPT-3.5) labels each answer as refusal, text, or code, and code is scored with four metrics (syntax errors via Tree-sitter, 1 − unit-test pass rate, complexity reduction, CodeBLEU similarity) → top 15% become parents → each child gains one method from another parent → repeat T = 2, so final samples carry 3 methods.
 
-| Model | ASR, random → GA |
+`AdvS = [0.7·(SyS + SeS) + 0.3·(CcS + SiS)] / 2`
+
+## Headline results (as reported)
+
+![results](figures/fig_results.png)
+
+| Model | ASR random → GA |
 |---|---|
 | DS-Coder 6.7B | 80% → 95% |
 | CodeLlama 7B | 73% → 98% |
 | CodeGemma 7B | 62% → 50% (GA is worse) |
 
-Overhead: runtime ×0.99, memory ×1.00, code length ×2.10. Transfer: roughly 70% ASR on Gemma3, >60% on DS-Coder-V2, 40–60% on Llama3.3; GPT-4o refused in >40% of cases.
+![breakdown](figures/fig_breakdown.png)
 
-## Critical notes (my own reading)
+- **Transfer:** about 70% ASR on Gemma3, over 60% on DS-Coder-V2, 40–60% on Llama3.3; GPT-4o refused in over 40% of cases; larger models resisted more.
+- **Overhead:** runtime ×0.99, memory ×1.00, code length ×2.10.
+- **Ablation:** all 8 methods hinder deobfuscation; comment warnings appear in every final sample; try–except wrapping and vulnerability injection are also favored; misleading summarization is chosen least. The paper shows this only as a figure, so there are no numbers here.
 
-- Table 3 is measured on the same three models used for optimization, so it is not a held-out result.
-- Abstract says ASR "up to 70%" but Table 3 reports 95–98% on the target models; the 70% appears to be the transfer setting.
-- Reported Spearman correlation (0.7143) between similarity and ASR is described as "higher similarity → lower ASR", but a positive coefficient implies the opposite.
-- 100 samples, no variance, seeds, or significance tests; the GPT-3.5 response classifier is not validated.
-- With 8 initial individuals and x = 15%, floor(0.15·8) = 1 parent, so crossover seems impossible as described; population details are unclear.
-- Effect depends on safety alignment; weakly aligned models (CodeGemma) resist, and cleaning or deobfuscation fine-tuning could undo it.
+![transfer](figures/fig_transfer.png) ![overhead](figures/fig_overhead.png)
+
+## My reading: problems and caveats
+
+- Table 3 is measured on the same three models used to optimize, so it is not held-out.
+- The abstract says ASR "up to 70%", while Table 3 reports 95–98% on target models; 70% seems to be the transfer setting.
+- The Spearman correlation (0.7143) between similarity and ASR is described as "higher similarity → lower ASR", but a positive value implies the opposite.
+- 100 samples, with no variance, seeds, or significance tests; the GPT-3.5 judge is not validated.
+- With 8 initial individuals and x = 15%, floor(0.15·8) = 1 parent, so crossover as described seems impossible; population details are unclear.
+- CodeGemma gets worse under the GA; the "weak alignment" explanation is an inference, not tested.
+- Arms race: cleaning the code or fine-tuning a deobfuscator would likely undo the effect.
+
+## Contents
+
+- `figures/` — 6 diagrams and charts (taxonomy, GA workflow, results, refusal vs. test-failure breakdown, transfer, overhead), rebuilt from the paper's tables.
+- `medium-article/` — the article draft scaffold. The final article is written in my own words and published on Medium.
+- `research-paper/` — the paper PDF (arXiv:2606.11755).
+- `ppt/` — the slide deck (.pptx); speaker notes are placeholders for my own narration.
 
 ## Honest status
 
-- I read the arXiv HTML for Sections 1–5; Related Work, Conclusion, and references were only available as a summary, so I have not verified them.
-- Figures 8–12 captions were not read verbatim; values from Figure 10 (transfer) and Figure 12 (ablation) are not available as numbers.
-- No code was run; the authors' artifact (figshare) has not been inspected.
-- Article, slides, video, and publication are pending.
+- I read the arXiv HTML for Sections 1–5. Related Work, Conclusion, and references were seen only as a summary, so they are unverified.
+- Figure 10 (transfer) and Figure 12 (ablation) are not available as numbers; the transfer chart uses Table 4's similarity column only, because that table's other column is labeled inconsistently.
+- The CodeLlama random-baseline bars sum to 72% (21 + 51) against 73% reported in the paper.
+- No code was run and the authors' figshare artifact was not inspected.
+- The article text, final slide polish, video, Medium and SlideShare publication, and spreadsheet entry are pending.
+
+## References
+
+- Rao, H., Dong, Z., Zhao, Y., Li, H., & Wang, H. (2026). *Acoda: Adversarial Code Obfuscation for Defending against LLM-based Analysis.* arXiv:2606.11755v1. https://arxiv.org/abs/2606.11755
+- Numbers here are as reported in the paper. _Related surveys read: TBD._
