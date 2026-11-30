@@ -7,9 +7,9 @@ A short story on a current paper that uses a genetic algorithm (evolutionary sea
 ## Links
 
 - **Source paper:** https://arxiv.org/abs/2606.11755
-- **Medium article:** _TBD_
-- **Slides (SlideShare):** _TBD_
-- **Video:** _TBD_ (also uploaded to this repo)
+- **Medium article:** [medium-article/Acoda_Article_Draft_Scaffold.md](medium-article/Acoda_Article_Draft_Scaffold.md) (draft; Medium link to follow)
+- **Slides:** [PDF](ppt/Acoda_Short_Story.pdf) · [PPTX](ppt/Acoda_Short_Story.pptx)
+- **Video:** https://drive.google.com/file/d/1EFMDjmHqreHF8xAlB6RoRt_4Y-nA08vX/view?usp=sharing
 
 ## About this assignment
 
